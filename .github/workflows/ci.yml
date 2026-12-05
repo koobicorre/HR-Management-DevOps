@@ -1,0 +1,55 @@
+name: HR Management CI/CD
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check Python syntax
+        run: python -m compileall app.py tests
+
+      - name: Run automated tests
+        run: python -m pytest -v
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Build Docker image
+        run: docker compose build
+
+      - name: Start application
+        run: docker compose up -d --wait
+
+      - name: Check application health
+        run: curl --fail http://127.0.0.1:5000/health
+
+      - name: Show application logs
+        if: always()
+        run: docker compose logs
+
+      - name: Stop application
+        if: always()
+        run: docker compose down
