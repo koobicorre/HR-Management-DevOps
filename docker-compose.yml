@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    container_name: hr_app
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file:
+      - .env
+    volumes:
+      - hr_data:/app/data
+    networks:
+      - hr_network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  hr_data:
+
+networks:
+  hr_network:
+    driver: bridge
